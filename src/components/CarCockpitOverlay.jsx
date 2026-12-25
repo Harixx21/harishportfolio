@@ -1,0 +1,333 @@
+import { useState } from 'react';
+import {
+  useMotionValueEvent,
+  useReducedMotion,
+  useScroll,
+  useSpring,
+} from 'framer-motion';
+import { RotateCcw, Volume2, VolumeX } from 'lucide-react';
+import carCockpit from '../assets/car-cockpit.jpg';
+import { useEngineAudio } from '../hooks/useEngineAudio';
+
+const ROUTE_STAGES = [
+  { threshold: 0, code: '01', name: 'Dindigul Dusk', baseSpeed: 35 },
+  { threshold: 0.25, code: '02', name: 'Rain Highway', baseSpeed: 55 },
+  { threshold: 0.52, code: '03', name: 'Ghat Ascent', baseSpeed: 48 },
+  { threshold: 0.76, code: '04', name: 'Tech Expressway', baseSpeed: 72 },
+];
+
+const LEFT_WHEEL_BUTTONS = [
+  { id: 'hero', label: 'Hero' },
+  { id: 'journey', label: 'Journey' },
+  { id: 'skills', label: 'Skills' },
+  { id: 'projects', label: 'Projects' },
+];
+
+const RIGHT_WHEEL_BUTTONS = [
+  { id: 'experience', label: 'Exp' },
+  { id: 'future', label: 'Future' },
+  { id: 'contact', label: 'Contact' },
+];
+
+function jumpToSection(id) {
+  const el = document.getElementById(id);
+  if (el) {
+    el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+
+/**
+ * Photorealistic first-person Porsche cockpit POV:
+ * - Only the steering wheel rim, hub, and spokes rotate
+ * - Speedometer & RPM needles sit inside the car's own dial bezels
+ * - Navigation, Rev/Mute, and Intro buttons are mounted directly on the steering wheel pods
+ */
+export function CarCockpitOverlay({ onReplayIntro }) {
+  const shouldReduceMotion = useReducedMotion();
+  const { scrollYProgress } = useScroll();
+  const smoothProgress = useSpring(scrollYProgress, {
+    stiffness: 95,
+    damping: 26,
+    restDelta: 0.001,
+  });
+
+  const {
+    enabled: audioEnabled,
+    unlocked: audioUnlocked,
+    toggleAudio,
+    throttle,
+    ensureAudio,
+  } = useEngineAudio();
+
+  const [route, setRoute] = useState(ROUTE_STAGES[0]);
+  const [wheelAngle, setWheelAngle] = useState(0);
+
+  useMotionValueEvent(smoothProgress, 'change', (latest) => {
+    let current = ROUTE_STAGES[0];
+    for (const stage of ROUTE_STAGES) {
+      if (latest >= stage.threshold) {
+        current = stage;
+      }
+    }
+    if (current.code !== route.code) {
+      setRoute(current);
+    }
+
+    const angle = Math.sin(latest * Math.PI * 5) * 18;
+    setWheelAngle(angle);
+  });
+
+  const rpmPercent = Math.round(12 + throttle * 88);
+  const liveSpeed = Math.round(route.baseSpeed + throttle * 95);
+  const liveRpm = (1.1 + throttle * 6.4).toFixed(1);
+
+  return (
+    <div className="pointer-events-none fixed inset-0 z-20 overflow-hidden select-none">
+      {/* Desktop & Tablet: Photorealistic Porsche Cockpit */}
+      <svg
+        viewBox="0 0 1600 900"
+        preserveAspectRatio="xMidYMid slice"
+        className="hidden h-full w-full md:block"
+        aria-hidden="true"
+      >
+        <defs>
+          <filter id="windshield-soft" x="-2%" y="-2%" width="104%" height="104%">
+            <feGaussianBlur stdDeviation="2" />
+          </filter>
+          <mask id="cockpit-windshield-mask">
+            <rect width="1600" height="900" fill="white" />
+
+            {/* Cut out main panoramic front windshield cleanly */}
+            <path
+              d="M 384 200 Q 540 166 960 160 Q 1340 156 1558 180 L 1435 488 Q 1240 462 1030 446 Q 995 438 960 446 Q 710 456 478 470 Z"
+              fill="black"
+              filter={shouldReduceMotion ? undefined : 'url(#windshield-soft)'}
+            />
+
+            {/* Cut out upper left side window above the wing mirror */}
+            <path
+              d="M 0 175 L 285 222 L 348 445 L 295 422 L 0 432 Z"
+              fill="black"
+              filter={shouldReduceMotion ? undefined : 'url(#windshield-soft)'}
+            />
+          </mask>
+
+          {/* Ring + 3-Spoke ClipPath: ONLY the steering wheel turns */}
+          <clipPath id="steering-wheel-clip">
+            <path
+              clipRule="evenodd"
+              d="M 682 461 A 194 194 0 1 0 682 849 A 194 194 0 1 0 682 461 Z M 682 498 A 157 157 0 1 1 682 812 A 157 157 0 1 1 682 498 Z"
+            />
+            <circle cx="682" cy="655" r="62" />
+            <rect x="505" y="624" width="135" height="58" rx="12" />
+            <rect x="724" y="624" width="135" height="58" rx="12" />
+            <rect x="652" y="700" width="60" height="130" rx="12" />
+          </clipPath>
+        </defs>
+
+        {/* Base Cockpit Image (original dials & dashboard untouched) */}
+        <image
+          href={carCockpit}
+          width="1600"
+          height="900"
+          preserveAspectRatio="none"
+          mask="url(#cockpit-windshield-mask)"
+        />
+
+        {/* Rotating Original Porsche Steering Wheel + Integrated Steering Buttons */}
+        <g
+          transform={
+            shouldReduceMotion
+              ? undefined
+              : `rotate(${wheelAngle} 682 655)`
+          }
+        >
+          <g clipPath="url(#steering-wheel-clip)">
+            <image
+              href={carCockpit}
+              width="1600"
+              height="900"
+              preserveAspectRatio="none"
+            />
+          </g>
+
+          {/* Left Steering Wheel Button Pod: Hero, Journey, Skills, Projects */}
+          <foreignObject
+            x="522"
+            y="622"
+            width="92"
+            height="62"
+            className="pointer-events-auto"
+          >
+            <div
+              xmlns="http://www.w3.org/1999/xhtml"
+              className="grid h-full w-full grid-cols-2 gap-1 rounded-lg border border-white/15 bg-black/80 p-1 shadow-[inset_0_0_10px_rgba(56,189,248,0.18)] backdrop-blur-sm"
+            >
+              {LEFT_WHEEL_BUTTONS.map((btn) => (
+                <button
+                  key={btn.id}
+                  type="button"
+                  onClick={() => jumpToSection(btn.id)}
+                  className="cursor-pointer truncate rounded border border-white/10 bg-white/[0.06] px-1 font-mono text-[8px] font-medium text-zinc-100 uppercase transition-colors hover:border-sky-400/70 hover:bg-sky-500/25 hover:text-white"
+                >
+                  {btn.label}
+                </button>
+              ))}
+            </div>
+          </foreignObject>
+
+          {/* Right Steering Wheel Button Pod: Exp, Future, Contact, Rev/Mute */}
+          <foreignObject
+            x="748"
+            y="622"
+            width="94"
+            height="62"
+            className="pointer-events-auto"
+          >
+            <div
+              xmlns="http://www.w3.org/1999/xhtml"
+              className="grid h-full w-full grid-cols-2 gap-1 rounded-lg border border-white/15 bg-black/80 p-1 shadow-[inset_0_0_10px_rgba(139,92,246,0.2)] backdrop-blur-sm"
+            >
+              {RIGHT_WHEEL_BUTTONS.map((btn) => (
+                <button
+                  key={btn.id}
+                  type="button"
+                  onClick={() => jumpToSection(btn.id)}
+                  className="cursor-pointer truncate rounded border border-white/10 bg-white/[0.06] px-1 font-mono text-[8px] font-medium text-zinc-100 uppercase transition-colors hover:border-violet-400/70 hover:bg-violet-500/25 hover:text-white"
+                >
+                  {btn.label}
+                </button>
+              ))}
+              <button
+                type="button"
+                onClick={() => {
+                  ensureAudio();
+                  if (audioEnabled && !audioUnlocked) return;
+                  toggleAudio();
+                }}
+                title={audioEnabled ? 'Mute Engine Sound' : 'Enable Engine Sound'}
+                className={`inline-flex cursor-pointer items-center justify-center gap-0.5 rounded border px-1 font-mono text-[7.5px] font-medium uppercase transition-colors ${
+                  audioEnabled
+                    ? 'border-sky-400/60 bg-sky-500/25 text-sky-200'
+                    : 'border-white/15 bg-white/5 text-zinc-400'
+                }`}
+              >
+                {audioEnabled ? (
+                  <Volume2 className="h-2.5 w-2.5 shrink-0" />
+                ) : (
+                  <VolumeX className="h-2.5 w-2.5 shrink-0" />
+                )}
+                <span>{audioEnabled ? (audioUnlocked ? 'Rev' : 'Tap') : 'Mute'}</span>
+              </button>
+            </div>
+          </foreignObject>
+
+          {/* Porsche Drive-Mode Dial: Intro Replay Button */}
+          {onReplayIntro && (
+            <foreignObject
+              x="718"
+              y="698"
+              width="52"
+              height="38"
+              className="pointer-events-auto"
+            >
+              <div
+                xmlns="http://www.w3.org/1999/xhtml"
+                className="flex h-full w-full items-center justify-center"
+              >
+                <button
+                  type="button"
+                  onClick={onReplayIntro}
+                  title="Replay Intro Animation"
+                  className="inline-flex h-8 w-12 cursor-pointer flex-col items-center justify-center rounded-full border border-emerald-400/50 bg-black/85 font-mono text-[7px] text-emerald-300 uppercase shadow-[0_0_12px_rgba(52,211,153,0.3)] transition-colors hover:bg-emerald-500/25"
+                >
+                  <RotateCcw className="h-2.5 w-2.5" />
+                  <span>Intro</span>
+                </button>
+              </div>
+            </foreignObject>
+          )}
+        </g>
+
+        {/* CENTER INFOTAINMENT SCREEN: Clean Route & Live RPM Telemetry */}
+        <foreignObject x="930" y="550" width="234" height="92">
+          <div
+            xmlns="http://www.w3.org/1999/xhtml"
+            className="flex h-full w-full flex-col justify-between overflow-hidden rounded-lg border border-sky-400/30 bg-zinc-950/90 p-2.5 shadow-[inset_0_0_14px_rgba(56,189,248,0.18)]"
+          >
+            <div className="flex items-center justify-between">
+              <span className="font-mono text-[8px] tracking-widest text-sky-400 uppercase">
+                ROUTE {route.code}
+              </span>
+              <span className="font-mono text-[8px] text-emerald-400">
+                {liveSpeed} KM/H
+              </span>
+            </div>
+            <p className="truncate font-display text-xs font-semibold text-white">
+              {route.name}
+            </p>
+            <div>
+              <div className="mb-1 flex justify-between font-mono text-[7px] text-zinc-400 uppercase">
+                <span>Throttle</span>
+                <span>{liveRpm}k RPM</span>
+              </div>
+              <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                <div
+                  style={{ width: `${rpmPercent}%` }}
+                  className="h-full rounded-full bg-gradient-to-r from-sky-400 via-violet-500 to-rose-500 transition-[width] duration-75"
+                />
+              </div>
+            </div>
+          </div>
+        </foreignObject>
+      </svg>
+
+      {/* Mobile Compact Bottom Dashboard Strip (< md) */}
+      <div className="flex h-full flex-col justify-end md:hidden">
+        <div className="pointer-events-auto flex items-center justify-between gap-2 border-t border-white/15 bg-zinc-950/95 px-3 py-2 backdrop-blur-md">
+          <div className="min-w-0 flex-1">
+            <p className="truncate font-display text-xs font-medium text-white">
+              {liveSpeed} KM/H · {route.name}
+            </p>
+            <div className="mt-1 h-1 w-28 overflow-hidden rounded-full bg-white/10">
+              <div
+                style={{ width: `${rpmPercent}%` }}
+                className="h-full rounded-full bg-gradient-to-r from-sky-400 via-violet-500 to-rose-500 transition-[width] duration-75"
+              />
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              ensureAudio();
+              if (audioEnabled && !audioUnlocked) return;
+              toggleAudio();
+            }}
+            aria-label={audioEnabled ? 'Mute Engine Sound' : 'Enable Engine Sound'}
+            className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-1 font-mono text-[10px] uppercase ${
+              audioEnabled
+                ? 'border-sky-400/45 bg-sky-500/20 text-sky-300'
+                : 'border-white/15 bg-white/5 text-zinc-400'
+            }`}
+          >
+            {audioEnabled ? (
+              <Volume2 className="h-3 w-3" />
+            ) : (
+              <VolumeX className="h-3 w-3" />
+            )}
+            <span>{audioEnabled ? 'Rev' : 'Mute'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => jumpToSection('contact')}
+            className="shrink-0 cursor-pointer rounded-full border border-violet-400/40 bg-violet-500/15 px-3 py-1 font-mono text-[10px] text-violet-200 uppercase"
+          >
+            Connect
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

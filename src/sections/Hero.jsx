@@ -47,7 +47,7 @@ export function Hero() {
       ref={sectionRef}
       id="hero"
       aria-label="Hero"
-      className="relative flex min-h-[70dvh] flex-col justify-center overflow-hidden border-b border-white/[0.06] bg-transparent py-10 sm:py-12 md:min-h-[28vh] md:py-2"
+      className="relative flex min-h-[70dvh] flex-col justify-center overflow-hidden border-b border-white/[0.06] bg-transparent py-10 sm:py-12 md:min-h-[34vh] md:py-6"
     >
       <Container className="relative z-10">
         <div className="p-4 text-center sm:p-6 lg:px-8 lg:py-6">
@@ -65,7 +65,7 @@ export function Hero() {
               </span>
             </div>
 
-            <h1 className="hero-step-2 font-display text-[clamp(1.85rem,4.2vw,3.1rem)] leading-[0.98] font-bold tracking-[-0.03em] text-white">
+            <h1 className="hero-step-2 font-display text-[clamp(2.25rem,5.2vw,3.85rem)] leading-[0.98] font-bold tracking-[-0.03em] text-white">
               HARISHKUMAR
               <span className="bg-gradient-to-r from-violet-400 via-blue-400 to-sky-400 bg-clip-text text-transparent">
                 {' '}
@@ -77,11 +77,11 @@ export function Hero() {
               FULL STACK PYTHON DEVELOPER
             </p>
 
-            <p className="hero-step-4 mt-3 max-w-xl text-sm leading-relaxed font-light text-zinc-200 sm:text-base">
+            <p className="hero-step-4 mt-3 max-w-xl text-base leading-relaxed font-light text-zinc-200 sm:text-lg">
               Building ideas into real-world digital experiences.
             </p>
 
-            <div className="hero-step-4 mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-xs text-zinc-400">
+            <div className="hero-step-4 mt-3 flex flex-wrap items-center justify-center gap-x-3 gap-y-1.5 text-xs text-zinc-300 sm:text-sm">
               <span>B.Sc Computer Science · G.T.N. Arts College</span>
               <span
                 aria-hidden="true"

@@ -34,7 +34,7 @@ export default function App() {
       {showIntro && <IntroSequence onComplete={handleCompleteIntro} />}
       <ScrollProgress />
       <RoadJourneyBackdrop />
-      <main className="relative z-10 w-full px-3 pt-8 pb-52 md:ml-[29vw] md:mr-[9.5vw] md:w-auto md:px-0 md:pt-[17vh] md:pb-[55vh]">
+      <main className="relative z-10 w-full px-6 pt-[19vh] pb-[52vh] md:ml-[29vw] md:mr-[9.5vw] md:w-auto md:px-0 md:pt-[17vh] md:pb-[55vh]">
         <Hero />
         <Journey />
         <Skills />

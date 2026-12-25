@@ -29,16 +29,6 @@ const RIGHT_WHEEL_BUTTONS = [
   { id: 'contact', label: 'Contact' },
 ];
 
-const MOBILE_NAV = [
-  { id: 'hero', label: 'Hero' },
-  { id: 'journey', label: 'Journey' },
-  { id: 'skills', label: 'Skills' },
-  { id: 'projects', label: 'Projects' },
-  { id: 'experience', label: 'Exp' },
-  { id: 'future', label: 'Future' },
-  { id: 'contact', label: 'Contact' },
-];
-
 function jumpToSection(id) {
   const el = document.getElementById(id);
   if (el) {
@@ -281,30 +271,28 @@ export function CarCockpitOverlay({ onReplayIntro }) {
         </foreignObject>
       </svg>
 
-      {/* Mobile: Real Porsche Driver Cockpit POV (< md) */}
+      {/* Mobile: PC-Matched Porsche Cockpit POV (< md) */}
       <div className="flex h-full flex-col justify-between md:hidden">
         {/* Top windshield sun-strip & A-pillars */}
         <div className="h-4 w-full bg-gradient-to-b from-black/85 to-transparent" />
         <div className="pointer-events-none fixed inset-y-0 left-0 w-2.5 bg-gradient-to-r from-black/85 to-transparent" />
         <div className="pointer-events-none fixed inset-y-0 right-0 w-2.5 bg-gradient-to-l from-black/85 to-transparent" />
 
-        {/* Bottom Driver Cockpit Frame (Real Porsche Steering Wheel + Controls) */}
+        {/* Bottom PC-Matched Cockpit: Steering Wheel + Buttons + Infotainment */}
         <div className="relative w-full">
-          {/* Soft fade into windshield */}
-          <div className="h-8 w-full bg-gradient-to-t from-black/80 to-transparent" />
+          <div className="h-6 w-full bg-gradient-to-t from-black/75 to-transparent" />
 
-          {/* Cropped Porsche Driver Cockpit SVG */}
-          <div className="relative h-36 w-full overflow-hidden bg-black">
+          <div className="relative h-52 w-full overflow-hidden bg-black sm:h-60">
             <svg
-              viewBox="390 448 600 410"
-              preserveAspectRatio="xMidYMid slice"
+              viewBox="440 448 750 435"
+              preserveAspectRatio="xMidYMax slice"
               className="h-full w-full"
               aria-hidden="true"
             >
               <defs>
                 <mask id="mobile-cockpit-mask">
-                  <rect x="390" y="448" width="600" height="410" fill="white" />
-                  <rect x="390" y="448" width="600" height="22" fill="black" />
+                  <rect x="440" y="448" width="750" height="435" fill="white" />
+                  <rect x="440" y="448" width="750" height="18" fill="black" />
                 </mask>
                 <clipPath id="mobile-wheel-clip">
                   <path
@@ -326,78 +314,148 @@ export function CarCockpitOverlay({ onReplayIntro }) {
                 mask="url(#mobile-cockpit-mask)"
               />
 
+              {/* Rotating Steering Wheel + Integrated Button Pods (same as PC) */}
               <g
-                clipPath="url(#mobile-wheel-clip)"
                 transform={
                   shouldReduceMotion
                     ? undefined
                     : `rotate(${wheelAngle} 682 655)`
                 }
               >
-                <image
-                  href={carCockpit}
-                  width="1600"
-                  height="900"
-                  preserveAspectRatio="none"
-                />
-              </g>
-            </svg>
+                <g clipPath="url(#mobile-wheel-clip)">
+                  <image
+                    href={carCockpit}
+                    width="1600"
+                    height="900"
+                    preserveAspectRatio="none"
+                  />
+                </g>
 
-            {/* Live Route + Sound + Intro Overlay Strip */}
-            <div className="pointer-events-auto absolute inset-x-0 top-1.5 flex items-center justify-between px-3">
-              <span className="rounded-full border border-white/15 bg-black/75 px-2.5 py-0.5 font-mono text-[9px] text-sky-300 uppercase backdrop-blur-sm">
-                {liveSpeed} KM/H · {route.name}
-              </span>
-
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  onClick={() => {
-                    ensureAudio();
-                    if (audioEnabled && !audioUnlocked) return;
-                    toggleAudio();
-                  }}
-                  aria-label={audioEnabled ? 'Mute Engine Sound' : 'Enable Engine Sound'}
-                  className={`inline-flex cursor-pointer items-center gap-1 rounded-full border px-2.5 py-0.5 font-mono text-[9px] uppercase backdrop-blur-sm ${
-                    audioEnabled
-                      ? 'border-sky-400/50 bg-sky-500/20 text-sky-200'
-                      : 'border-white/15 bg-black/70 text-zinc-400'
-                  }`}
+                <foreignObject
+                  x="522"
+                  y="622"
+                  width="92"
+                  height="62"
+                  className="pointer-events-auto"
                 >
-                  {audioEnabled ? (
-                    <Volume2 className="h-2.5 w-2.5" />
-                  ) : (
-                    <VolumeX className="h-2.5 w-2.5" />
-                  )}
-                  <span>{audioEnabled ? 'Rev' : 'Mute'}</span>
-                </button>
+                  <div
+                    xmlns="http://www.w3.org/1999/xhtml"
+                    className="grid h-full w-full grid-cols-2 gap-1 rounded-lg border border-white/15 bg-black/80 p-1 backdrop-blur-sm"
+                  >
+                    {LEFT_WHEEL_BUTTONS.map((btn) => (
+                      <button
+                        key={btn.id}
+                        type="button"
+                        onClick={() => jumpToSection(btn.id)}
+                        className="cursor-pointer truncate rounded border border-white/10 bg-white/[0.06] px-1 font-mono text-[8px] font-medium text-zinc-100 uppercase active:border-sky-400/70 active:bg-sky-500/25"
+                      >
+                        {btn.label}
+                      </button>
+                    ))}
+                  </div>
+                </foreignObject>
+
+                <foreignObject
+                  x="748"
+                  y="622"
+                  width="94"
+                  height="62"
+                  className="pointer-events-auto"
+                >
+                  <div
+                    xmlns="http://www.w3.org/1999/xhtml"
+                    className="grid h-full w-full grid-cols-2 gap-1 rounded-lg border border-white/15 bg-black/80 p-1 backdrop-blur-sm"
+                  >
+                    {RIGHT_WHEEL_BUTTONS.map((btn) => (
+                      <button
+                        key={btn.id}
+                        type="button"
+                        onClick={() => jumpToSection(btn.id)}
+                        className="cursor-pointer truncate rounded border border-white/10 bg-white/[0.06] px-1 font-mono text-[8px] font-medium text-zinc-100 uppercase active:border-violet-400/70 active:bg-violet-500/25"
+                      >
+                        {btn.label}
+                      </button>
+                    ))}
+                    <button
+                      type="button"
+                      onClick={() => {
+                        ensureAudio();
+                        if (audioEnabled && !audioUnlocked) return;
+                        toggleAudio();
+                      }}
+                      className={`inline-flex cursor-pointer items-center justify-center gap-0.5 rounded border px-1 font-mono text-[7.5px] font-medium uppercase ${
+                        audioEnabled
+                          ? 'border-sky-400/60 bg-sky-500/25 text-sky-200'
+                          : 'border-white/15 bg-white/5 text-zinc-400'
+                      }`}
+                    >
+                      {audioEnabled ? (
+                        <Volume2 className="h-2.5 w-2.5 shrink-0" />
+                      ) : (
+                        <VolumeX className="h-2.5 w-2.5 shrink-0" />
+                      )}
+                      <span>{audioEnabled ? (audioUnlocked ? 'Rev' : 'Tap') : 'Mute'}</span>
+                    </button>
+                  </div>
+                </foreignObject>
 
                 {onReplayIntro && (
-                  <button
-                    type="button"
-                    onClick={onReplayIntro}
-                    className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-emerald-400/40 bg-black/75 px-2.5 py-0.5 font-mono text-[9px] text-emerald-300 uppercase backdrop-blur-sm"
+                  <foreignObject
+                    x="718"
+                    y="698"
+                    width="52"
+                    height="38"
+                    className="pointer-events-auto"
                   >
-                    <RotateCcw className="h-2.5 w-2.5" />
-                    <span>Intro</span>
-                  </button>
+                    <div
+                      xmlns="http://www.w3.org/1999/xhtml"
+                      className="flex h-full w-full items-center justify-center"
+                    >
+                      <button
+                        type="button"
+                        onClick={onReplayIntro}
+                        className="inline-flex h-8 w-12 cursor-pointer flex-col items-center justify-center rounded-full border border-emerald-400/50 bg-black/85 font-mono text-[7px] text-emerald-300 uppercase"
+                      >
+                        <RotateCcw className="h-2.5 w-2.5" />
+                        <span>Intro</span>
+                      </button>
+                    </div>
+                  </foreignObject>
                 )}
-              </div>
-            </div>
-          </div>
+              </g>
 
-          {/* Mobile Section Quick-Jump Bar */}
-          <div className="pointer-events-auto flex items-center gap-1.5 overflow-x-auto border-t border-white/10 bg-black/95 px-3 py-2">
-            {MOBILE_NAV.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => jumpToSection(item.id)}
-                className="shrink-0 cursor-pointer rounded-full border border-white/12 bg-white/[0.04] px-2.5 py-1 font-mono text-[9.5px] text-zinc-200 uppercase active:border-sky-400/60"
-              >
-                {item.label}
-              </button>
-            ))}
+              {/* Infotainment Screen (same as PC) */}
+              <foreignObject x="930" y="550" width="234" height="92">
+                <div
+                  xmlns="http://www.w3.org/1999/xhtml"
+                  className="flex h-full w-full flex-col justify-between overflow-hidden rounded-lg border border-sky-400/30 bg-zinc-950/90 p-2.5 shadow-[inset_0_0_14px_rgba(56,189,248,0.18)]"
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="font-mono text-[8px] tracking-widest text-sky-400 uppercase">
+                      ROUTE {route.code}
+                    </span>
+                    <span className="font-mono text-[8px] text-emerald-400">
+                      {liveSpeed} KM/H
+                    </span>
+                  </div>
+                  <p className="truncate font-display text-xs font-semibold text-white">
+                    {route.name}
+                  </p>
+                  <div>
+                    <div className="mb-1 flex justify-between font-mono text-[7px] text-zinc-400 uppercase">
+                      <span>Throttle</span>
+                      <span>{liveRpm}k RPM</span>
+                    </div>
+                    <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
+                      <div
+                        style={{ width: `${rpmPercent}%` }}
+                        className="h-full rounded-full bg-gradient-to-r from-sky-400 via-violet-500 to-rose-500 transition-[width] duration-75"
+                      />
+                    </div>
+                  </div>
+                </div>
+              </foreignObject>
+            </svg>
           </div>
         </div>
       </div>

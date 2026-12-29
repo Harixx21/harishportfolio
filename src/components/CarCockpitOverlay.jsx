@@ -75,8 +75,8 @@ export function CarCockpitOverlay({ onReplayIntro }) {
 
   const [route, setRoute] = useState(ROUTE_STAGES[0]);
   const [wheelAngle, setWheelAngle] = useState(0);
-  const [isDragging, setIsDragging] = useState(false);
 
+  const isDraggingRef = useRef(false);
   const activeSvgRef = useRef(null);
   const lastPointerAngleRef = useRef(0);
 
@@ -91,8 +91,8 @@ export function CarCockpitOverlay({ onReplayIntro }) {
       setRoute(current);
     }
 
-    if (!isDragging) {
-      const angle = Math.sin(latest * Math.PI * 5) * 18;
+    if (!isDraggingRef.current) {
+      const angle = Math.sin(latest * Math.PI * 5) * 28;
       setWheelAngle(angle);
     }
   });
@@ -105,44 +105,42 @@ export function CarCockpitOverlay({ onReplayIntro }) {
       const svgEl = e.currentTarget.ownerSVGElement;
       activeSvgRef.current = svgEl;
       lastPointerAngleRef.current = getSvgAngle(svgEl, e.clientX, e.clientY);
-      setIsDragging(true);
+      isDraggingRef.current = true;
     },
     [ensureAudio]
   );
 
-  const handleWheelPointerMove = useCallback(
-    (e) => {
-      if (!isDragging || !activeSvgRef.current) return;
+  const handleWheelPointerMove = useCallback((e) => {
+    if (!isDraggingRef.current || !activeSvgRef.current) return;
 
-      const currentAngle = getSvgAngle(
-        activeSvgRef.current,
-        e.clientX,
-        e.clientY
-      );
-      let delta = currentAngle - lastPointerAngleRef.current;
+    const currentAngle = getSvgAngle(
+      activeSvgRef.current,
+      e.clientX,
+      e.clientY
+    );
+    let delta = currentAngle - lastPointerAngleRef.current;
 
-      // Handle -180 / +180 wrap-around smoothly
-      if (delta > 180) delta -= 360;
-      if (delta < -180) delta += 360;
+    // Handle -180 / +180 wrap-around smoothly for continuous 360+ turning
+    if (delta > 180) delta -= 360;
+    if (delta < -180) delta += 360;
 
-      lastPointerAngleRef.current = currentAngle;
+    lastPointerAngleRef.current = currentAngle;
 
-      setWheelAngle((prev) => Math.max(-75, Math.min(75, prev + delta)));
+    // Free continuous rotation (no 75-degree clamp)
+    setWheelAngle((prev) => prev + delta);
 
-      // Turn RIGHT (+delta) -> scroll UP (-y); Turn LEFT (-delta) -> scroll DOWN (+y)
-      window.scrollBy({
-        top: -delta * 10,
-        behavior: 'auto',
-      });
-    },
-    [isDragging]
-  );
+    // Turn RIGHT (+delta) -> scroll UP (-y); Turn LEFT (-delta) -> scroll DOWN (+y)
+    window.scrollBy({
+      top: -delta * 8,
+      behavior: 'auto',
+    });
+  }, []);
 
   const handleWheelPointerUp = useCallback((e) => {
     if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
       e.currentTarget.releasePointerCapture(e.pointerId);
     }
-    setIsDragging(false);
+    isDraggingRef.current = false;
     activeSvgRef.current = null;
   }, []);
 

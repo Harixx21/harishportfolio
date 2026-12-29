@@ -286,13 +286,13 @@ export function Skills() {
                 <section
                   key={category.id}
                   aria-labelledby={`skill-cat-${category.id}`}
-                  className="skill-group-row group flex items-start gap-7 sm:gap-10"
+                  className="skill-group-row group flex items-start gap-4 sm:gap-10"
                 >
                   {/* Large White Category Emblem */}
-                  <div className="flex w-20 shrink-0 justify-center pt-1 sm:w-24">
+                  <div className="flex w-14 shrink-0 justify-center pt-1 sm:w-24">
                     <HeroIcon
                       aria-hidden="true"
-                      className="h-14 w-14 text-white/95 drop-shadow-[0_6px_24px_rgba(255,255,255,0.22)] transition-transform duration-300 group-hover:scale-110 sm:h-16 sm:w-16"
+                      className="h-11 w-11 text-white/95 drop-shadow-[0_6px_24px_rgba(255,255,255,0.22)] transition-transform duration-300 group-hover:scale-110 sm:h-16 sm:w-16"
                     />
                   </div>
 

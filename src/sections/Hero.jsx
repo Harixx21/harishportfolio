@@ -47,7 +47,7 @@ export function Hero() {
       ref={sectionRef}
       id="hero"
       aria-label="Hero"
-      className="relative flex min-h-[70dvh] flex-col justify-center overflow-hidden border-b border-white/[0.06] bg-transparent py-10 sm:py-12 md:min-h-[34vh] md:py-6"
+      className="relative flex min-h-[48dvh] flex-col justify-center overflow-hidden border-b border-white/[0.06] bg-transparent py-6 sm:py-10 md:min-h-[34vh] md:py-6"
     >
       <Container className="relative z-10">
         <div className="p-4 text-center sm:p-6 lg:px-8 lg:py-6">

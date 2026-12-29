@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import {
   useMotionValueEvent,
   useReducedMotion,
@@ -29,6 +29,9 @@ const RIGHT_WHEEL_BUTTONS = [
   { id: 'contact', label: 'Contact' },
 ];
 
+const WHEEL_CX = 682;
+const WHEEL_CY = 655;
+
 function jumpToSection(id) {
   const el = document.getElementById(id);
   if (el) {
@@ -36,11 +39,22 @@ function jumpToSection(id) {
   }
 }
 
+function getSvgAngle(svgEl, clientX, clientY) {
+  if (!svgEl) return 0;
+  const ctm = svgEl.getScreenCTM();
+  if (!ctm) return 0;
+  const pt = svgEl.createSVGPoint();
+  pt.x = clientX;
+  pt.y = clientY;
+  const svgPt = pt.matrixTransform(ctm.inverse());
+  return (Math.atan2(svgPt.y - WHEEL_CY, svgPt.x - WHEEL_CX) * 180) / Math.PI;
+}
+
 /**
  * Photorealistic first-person Porsche cockpit POV for Desktop, Tablet & Mobile:
- * - Transparent masked windshield revealing changing roads & portfolio
- * - Rotating original Porsche steering wheel on both desktop and mobile
- * - Scroll-velocity-reactive engine revving audio toggle & live RPM bar
+ * - Turn steering wheel RIGHT (clockwise) -> scrolls page UP
+ * - Turn steering wheel LEFT (counter-clockwise) -> scrolls page DOWN
+ * - Standard scrolling also rotates the wheel and drives through the 4 roads
  */
 export function CarCockpitOverlay({ onReplayIntro }) {
   const shouldReduceMotion = useReducedMotion();
@@ -61,6 +75,10 @@ export function CarCockpitOverlay({ onReplayIntro }) {
 
   const [route, setRoute] = useState(ROUTE_STAGES[0]);
   const [wheelAngle, setWheelAngle] = useState(0);
+  const [isDragging, setIsDragging] = useState(false);
+
+  const activeSvgRef = useRef(null);
+  const lastPointerAngleRef = useRef(0);
 
   useMotionValueEvent(smoothProgress, 'change', (latest) => {
     let current = ROUTE_STAGES[0];
@@ -73,9 +91,60 @@ export function CarCockpitOverlay({ onReplayIntro }) {
       setRoute(current);
     }
 
-    const angle = Math.sin(latest * Math.PI * 5) * 18;
-    setWheelAngle(angle);
+    if (!isDragging) {
+      const angle = Math.sin(latest * Math.PI * 5) * 18;
+      setWheelAngle(angle);
+    }
   });
+
+  const handleWheelPointerDown = useCallback(
+    (e) => {
+      e.preventDefault();
+      e.currentTarget.setPointerCapture(e.pointerId);
+      ensureAudio();
+      const svgEl = e.currentTarget.ownerSVGElement;
+      activeSvgRef.current = svgEl;
+      lastPointerAngleRef.current = getSvgAngle(svgEl, e.clientX, e.clientY);
+      setIsDragging(true);
+    },
+    [ensureAudio]
+  );
+
+  const handleWheelPointerMove = useCallback(
+    (e) => {
+      if (!isDragging || !activeSvgRef.current) return;
+
+      const currentAngle = getSvgAngle(
+        activeSvgRef.current,
+        e.clientX,
+        e.clientY
+      );
+      let delta = currentAngle - lastPointerAngleRef.current;
+
+      // Handle -180 / +180 wrap-around smoothly
+      if (delta > 180) delta -= 360;
+      if (delta < -180) delta += 360;
+
+      lastPointerAngleRef.current = currentAngle;
+
+      setWheelAngle((prev) => Math.max(-75, Math.min(75, prev + delta)));
+
+      // Turn RIGHT (+delta) -> scroll UP (-y); Turn LEFT (-delta) -> scroll DOWN (+y)
+      window.scrollBy({
+        top: -delta * 10,
+        behavior: 'auto',
+      });
+    },
+    [isDragging]
+  );
+
+  const handleWheelPointerUp = useCallback((e) => {
+    if (e.currentTarget.hasPointerCapture?.(e.pointerId)) {
+      e.currentTarget.releasePointerCapture(e.pointerId);
+    }
+    setIsDragging(false);
+    activeSvgRef.current = null;
+  }, []);
 
   const rpmPercent = Math.round(12 + throttle * 88);
   const liveSpeed = Math.round(route.baseSpeed + throttle * 95);
@@ -128,7 +197,7 @@ export function CarCockpitOverlay({ onReplayIntro }) {
           mask="url(#cockpit-windshield-mask)"
         />
 
-        {/* Rotating Original Porsche Steering Wheel + Integrated Steering Buttons */}
+        {/* Rotating Original Porsche Steering Wheel + Interactive Rim Grab + Buttons */}
         <g
           transform={
             shouldReduceMotion ? undefined : `rotate(${wheelAngle} 682 655)`
@@ -142,6 +211,21 @@ export function CarCockpitOverlay({ onReplayIntro }) {
               preserveAspectRatio="none"
             />
           </g>
+
+          {/* Draggable Steering Rim (Turn Right = Up, Turn Left = Down) */}
+          <circle
+            cx="682"
+            cy="655"
+            r="175"
+            fill="none"
+            stroke="transparent"
+            strokeWidth="44"
+            onPointerDown={handleWheelPointerDown}
+            onPointerMove={handleWheelPointerMove}
+            onPointerUp={handleWheelPointerUp}
+            onPointerCancel={handleWheelPointerUp}
+            className="pointer-events-auto cursor-grab touch-none active:cursor-grabbing"
+          />
 
           <foreignObject
             x="522"
@@ -257,7 +341,7 @@ export function CarCockpitOverlay({ onReplayIntro }) {
             </p>
             <div>
               <div className="mb-1 flex justify-between font-mono text-[7px] text-zinc-400 uppercase">
-                <span>Throttle</span>
+                <span>Turn Wheel: L↓ / R↑</span>
                 <span>{liveRpm}k RPM</span>
               </div>
               <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">
@@ -284,7 +368,6 @@ export function CarCockpitOverlay({ onReplayIntro }) {
           </filter>
           <mask id="mobile-cockpit-mask">
             <rect x="260" y="0" width="940" height="900" fill="white" />
-            {/* Cut out front windshield while keeping real roof headliner, A-pillars & dashboard */}
             <path
               d="M 390 198 Q 620 162 960 160 Q 1140 160 1195 178 L 1195 470 Q 1030 448 960 446 Q 710 456 478 470 Z"
               fill="black"
@@ -311,7 +394,7 @@ export function CarCockpitOverlay({ onReplayIntro }) {
           mask="url(#mobile-cockpit-mask)"
         />
 
-        {/* Rotating Steering Wheel + Integrated Button Pods */}
+        {/* Rotating Steering Wheel + Touch-Turn Rim + Integrated Button Pods */}
         <g
           transform={
             shouldReduceMotion
@@ -327,6 +410,21 @@ export function CarCockpitOverlay({ onReplayIntro }) {
               preserveAspectRatio="none"
             />
           </g>
+
+          {/* Touch-Draggable Steering Rim (Turn Right = Up, Turn Left = Down) */}
+          <circle
+            cx="682"
+            cy="655"
+            r="175"
+            fill="none"
+            stroke="transparent"
+            strokeWidth="48"
+            onPointerDown={handleWheelPointerDown}
+            onPointerMove={handleWheelPointerMove}
+            onPointerUp={handleWheelPointerUp}
+            onPointerCancel={handleWheelPointerUp}
+            className="pointer-events-auto touch-none"
+          />
 
           <foreignObject
             x="522"
@@ -440,7 +538,7 @@ export function CarCockpitOverlay({ onReplayIntro }) {
             </p>
             <div>
               <div className="mb-1 flex justify-between font-mono text-[7px] text-zinc-400 uppercase">
-                <span>Throttle</span>
+                <span>Turn Wheel: L↓ / R↑</span>
                 <span>{liveRpm}k RPM</span>
               </div>
               <div className="h-1.5 w-full overflow-hidden rounded-full bg-white/10">

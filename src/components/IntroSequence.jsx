@@ -1,18 +1,20 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { ArrowRight, Volume2, VolumeX } from 'lucide-react';
+import harishPortrait from '../assets/harish-portrait.jpg';
 import introVideo from '../assets/intro-video.mp4';
 
 /**
  * Full-screen cinematic video introduction sequence.
- * Auto-plays muted for reliable browser playback, with unmute, progress bar,
- * and automatic transition into the portfolio on video end.
+ * Includes a poster image, loading indicator, and safety timeout
+ * so slow networks never leave a blank black screen.
  */
 export function IntroSequence({ onComplete }) {
   const shouldReduceMotion = useReducedMotion();
   const videoRef = useRef(null);
   const [muted, setMuted] = useState(true);
   const [progress, setProgress] = useState(0);
+  const [isReady, setIsReady] = useState(false);
 
   useEffect(() => {
     if (shouldReduceMotion) {
@@ -24,7 +26,15 @@ export function IntroSequence({ onComplete }) {
     if (video) {
       video.play().catch(() => {});
     }
-    return undefined;
+
+    // Safety fallback: if video cannot buffer/play within 5s, enter portfolio
+    const safetyTimer = window.setTimeout(() => {
+      if (video && video.currentTime === 0 && video.paused) {
+        onComplete();
+      }
+    }, 5000);
+
+    return () => window.clearTimeout(safetyTimer);
   }, [shouldReduceMotion, onComplete]);
 
   if (shouldReduceMotion) {
@@ -53,14 +63,31 @@ export function IntroSequence({ onComplete }) {
         transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
         className="fixed inset-0 z-50 flex flex-col justify-between overflow-hidden bg-black select-none"
       >
+        {/* Poster backdrop while video buffers */}
+        {!isReady && (
+          <div className="absolute inset-0 flex flex-col items-center justify-center bg-black">
+            <img
+              src={harishPortrait}
+              alt="Harishkumar R"
+              className="h-40 w-32 rounded-2xl object-cover object-top opacity-60 blur-[1px]"
+            />
+            <p className="mt-4 font-mono text-xs tracking-[0.22em] text-sky-400 uppercase">
+              Loading Intro...
+            </p>
+          </div>
+        )}
+
         {/* Full-screen Cinematic Video */}
         <video
           ref={videoRef}
           src={introVideo}
+          poster={harishPortrait}
           autoPlay
           muted={muted}
           playsInline
           preload="auto"
+          onCanPlay={() => setIsReady(true)}
+          onPlaying={() => setIsReady(true)}
           onTimeUpdate={handleTimeUpdate}
           onEnded={onComplete}
           onError={onComplete}

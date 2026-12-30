@@ -381,7 +381,6 @@ export function CarCockpitOverlay({ onReplayIntro }) {
         <div className="relative w-full bg-black">
           <div className="pointer-events-none absolute -top-6 inset-x-0 h-6 bg-gradient-to-t from-black/80 to-transparent" />
           <svg
-            ref={mobileSvgRef}
             viewBox="445 450 740 435"
             preserveAspectRatio="xMidYMax meet"
             className="h-[34dvh] min-h-[210px] max-h-[270px] w-full"
